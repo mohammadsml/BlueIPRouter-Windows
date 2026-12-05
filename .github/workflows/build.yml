@@ -66,6 +66,30 @@ jobs:
           # Test WFP FullSystem KillSwitch on primary active adapter, then turn it off
           $ifName = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null } | Select-Object -First 1).InterfaceAlias
           if ($ifName) {
+            Write-Host "Testing RouteRule Apply on adapter: $ifName"
+            $pipeR = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
+            $pipeR.Connect(5000)
+            $wR = New-Object System.IO.StreamWriter($pipeR); $wR.AutoFlush = $true
+            $rR = New-Object System.IO.StreamReader($pipeR)
+            $ruleJson = @{
+              command = 1
+              rules = @(@{
+                id = [guid]::NewGuid().ToString()
+                name = "VMTestRoute"
+                destinations = @("1.2.3.4")
+                via = @{ kind = 0; interfaceName = $ifName }
+                enabled = $true
+                persistent = $true
+              })
+            } | ConvertTo-Json -Compress -Depth 6
+            $wR.WriteLine($ruleJson)
+            $routeResp = $rR.ReadLine()
+            Write-Host "Pipe Route Apply: $routeResp"
+            $pipeR.Dispose()
+            $netRoute = Get-NetRoute -DestinationPrefix "1.2.3.4/32" -ErrorAction SilentlyContinue
+            Write-Host "Windows Get-NetRoute 1.2.3.4/32: $($netRoute | Out-String)"
+            if (-not $netRoute) { throw "Route 1.2.3.4/32 was NOT added to Windows routing table!" }
+
             Write-Host "Testing WFP FullSystem KillSwitch on adapter: $ifName"
             $pipe2 = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
             $pipe2.Connect(5000)
