@@ -164,7 +164,7 @@ public static unsafe class WfpFirewall
             {
                 subLayerKey = SubLayerGuid,
                 displayData = new FWPM_DISPLAY_DATA0 { name = (IntPtr)sName },
-                providerKey = ProviderGuid,
+                providerKey = IntPtr.Zero,
                 weight = 0xFFFF
             };
             FwpmSubLayerAdd0(engine, ref subLayer, IntPtr.Zero);
@@ -335,7 +335,7 @@ public static unsafe class WfpFirewall
         public Guid subLayerKey;
         public FWPM_DISPLAY_DATA0 displayData;
         public uint flags;
-        public Guid providerKey;
+        public IntPtr providerKey;
         public IntPtr providerDataSize;
         public IntPtr providerData;
         public ushort weight;
