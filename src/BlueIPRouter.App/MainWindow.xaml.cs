@@ -14,13 +14,18 @@ public partial class MainWindow
     private Forms.NotifyIcon? _trayIcon;
     private bool _allowClose;
 
+    public bool SkipAutoRefresh { get; set; }
+
     public MainWindow()
     {
         InitializeComponent();
         DataContext = ViewModel;
         InitTrayIcon();
         NavigateTo("Dashboard");
-        Loaded += async (_, _) => await ViewModel.RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            if (!SkipAutoRefresh) await ViewModel.RefreshAsync();
+        };
     }
 
     private void InitTrayIcon()
@@ -108,11 +113,13 @@ public partial class MainWindow
         foreach (var page in new[] { "Dashboard", "Rules", "KillSwitch", "RoutingTable" })
         {
             NavigateTo(page);
+            int w = ActualWidth > 0 ? (int)ActualWidth : 1120;
+            int h = ActualHeight > 0 ? (int)ActualHeight : 740;
+            Measure(new System.Windows.Size(w, h));
+            Arrange(new Rect(0, 0, w, h));
             UpdateLayout();
-            await Task.Delay(350);
+            await Task.Delay(300);
 
-            int w = Math.Max(1, (int)ActualWidth);
-            int h = Math.Max(1, (int)ActualHeight);
             var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
             rtb.Render(this);
 

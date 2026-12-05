@@ -23,21 +23,23 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         var window = new MainWindow();
         MainWindow = window;
-        window.Show();
 
         int idx = Array.IndexOf(e.Args, "--screenshot");
         if (idx >= 0 && idx + 1 < e.Args.Length)
         {
             var outDir = e.Args[idx + 1];
+            window.SkipAutoRefresh = true;
             window.Loaded += async (_, _) =>
             {
                 try { await window.CaptureScreenshotsAsync(outDir); }
                 finally
                 {
                     window.ForceExit();
-                    Shutdown(0);
+                    Environment.Exit(0);
                 }
             };
         }
+
+        window.Show();
     }
 }
