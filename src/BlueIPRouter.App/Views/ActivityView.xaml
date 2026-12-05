@@ -1,0 +1,19 @@
+<UserControl x:Class="BlueIPRouter.App.Views.ActivityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock Text="Activity &amp; Event Log" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ui:Button DockPanel.Dock="Right" Content="Clear Events" Appearance="Secondary" Click="Clear_Click" />
+        </DockPanel>
+
+        <ui:DataGrid ItemsSource="{Binding Events}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Time (UTC)" Binding="{Binding Timestamp}" Width="165" />
+                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="110" />
+                <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
+            </DataGrid.Columns>
+        </ui:DataGrid>
+    </DockPanel>
+</UserControl>

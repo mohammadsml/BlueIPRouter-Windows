@@ -8,7 +8,15 @@ public enum IpcCommandType
     Apply,
     RemoveAll,
     KillSwitchOff,
-    DetectVpn
+    DetectVpn,
+    FlushDns,
+    SetAdapterState,
+    RenewDhcp,
+    SetMtu,
+    AddNrptRule,
+    RemoveNrptRule,
+    GetEvents,
+    ClearEvents
 }
 
 public sealed class IpcRequest
@@ -17,6 +25,12 @@ public sealed class IpcRequest
     public List<RouteRule>? Rules { get; set; }
     public KillSwitchConfig? KillSwitch { get; set; }
     public List<BlockEntry>? BlockList { get; set; }
+    public AutomationConfig? Automation { get; set; }
+    public string? InterfaceName { get; set; }
+    public bool? AdapterEnable { get; set; }
+    public int? Mtu { get; set; }
+    public string? Domain { get; set; }
+    public string? DnsServers { get; set; }
 }
 
 public sealed class HelperStatus
@@ -34,7 +48,9 @@ public sealed class IpcResponse
 {
     public bool Ok { get; set; }
     public string? Error { get; set; }
+    public string? Message { get; set; }
     public HelperStatus? Status { get; set; }
+    public List<BirEvent>? Events { get; set; }
 }
 
 public static class BirJson

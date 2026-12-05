@@ -109,17 +109,67 @@ public sealed class PipeServerWorker(ReconcileEngine engine, ILogger<PipeServerW
             var req = JsonSerializer.Deserialize<IpcRequest>(line, BirJson.Options)
                       ?? throw new InvalidOperationException("Invalid IPC request");
 
-            var status = req.Command switch
+            switch (req.Command)
             {
-                IpcCommandType.GetStatus => engine.GetStatus(),
-                IpcCommandType.Apply => engine.Apply(req.Rules, req.KillSwitch, req.BlockList),
-                IpcCommandType.RemoveAll => engine.RemoveAll(),
-                IpcCommandType.KillSwitchOff => engine.KillSwitchOff(),
-                IpcCommandType.DetectVpn => engine.Apply(),
-                _ => throw new NotSupportedException($"Unknown command {req.Command}")
-            };
-
-            response = new IpcResponse { Ok = true, Status = status };
+                case IpcCommandType.GetStatus:
+                    response = new IpcResponse { Ok = true, Status = engine.GetStatus() };
+                    break;
+                case IpcCommandType.Apply:
+                    response = new IpcResponse { Ok = true, Status = engine.Apply(req.Rules, req.KillSwitch, req.BlockList, req.Automation) };
+                    break;
+                case IpcCommandType.RemoveAll:
+                    response = new IpcResponse { Ok = true, Status = engine.RemoveAll() };
+                    break;
+                case IpcCommandType.KillSwitchOff:
+                    response = new IpcResponse { Ok = true, Status = engine.KillSwitchOff() };
+                    break;
+                case IpcCommandType.DetectVpn:
+                    response = new IpcResponse { Ok = true, Status = engine.Apply() };
+                    break;
+                case IpcCommandType.FlushDns:
+                    bool flushed = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.FlushDnsCache();
+                    response = new IpcResponse { Ok = flushed, Message = flushed ? "DNS cache flushed." : "Failed to flush DNS cache." };
+                    break;
+                case IpcCommandType.SetAdapterState:
+                {
+                    var (ok, outMsg) = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.SetAdapterState(req.InterfaceName ?? "", req.AdapterEnable ?? true);
+                    response = new IpcResponse { Ok = ok, Message = outMsg, Error = ok ? null : outMsg };
+                    break;
+                }
+                case IpcCommandType.RenewDhcp:
+                {
+                    var (ok, outMsg) = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.RenewDhcp(req.InterfaceName ?? "");
+                    response = new IpcResponse { Ok = ok, Message = outMsg, Error = ok ? null : outMsg };
+                    break;
+                }
+                case IpcCommandType.SetMtu:
+                {
+                    var (ok, outMsg) = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.SetAdapterMtu(req.InterfaceName ?? "", req.Mtu ?? 1500);
+                    response = new IpcResponse { Ok = ok, Message = outMsg, Error = ok ? null : outMsg };
+                    break;
+                }
+                case IpcCommandType.AddNrptRule:
+                {
+                    var (ok, outMsg) = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.AddNrptRule(req.Domain ?? "", req.DnsServers ?? "");
+                    response = new IpcResponse { Ok = ok, Message = outMsg, Error = ok ? null : outMsg };
+                    break;
+                }
+                case IpcCommandType.RemoveNrptRule:
+                {
+                    var (ok, outMsg) = BlueIPRouter.Core.Windows.Win32DnsAndAdapters.RemoveNrptRule(req.Domain ?? "");
+                    response = new IpcResponse { Ok = ok, Message = outMsg, Error = ok ? null : outMsg };
+                    break;
+                }
+                case IpcCommandType.GetEvents:
+                    response = new IpcResponse { Ok = true, Events = engine.GetEvents() };
+                    break;
+                case IpcCommandType.ClearEvents:
+                    engine.ClearEvents();
+                    response = new IpcResponse { Ok = true, Events = [] };
+                    break;
+                default:
+                    throw new NotSupportedException($"Unknown command {req.Command}");
+            }
         }
         catch (Exception ex)
         {

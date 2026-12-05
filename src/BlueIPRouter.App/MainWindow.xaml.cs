@@ -78,12 +78,23 @@ public partial class MainWindow
         PageHost.Content = page switch
         {
             "Dashboard" => new DashboardView(ViewModel),
+            "Connections" => new ConnectionsView(ViewModel),
+            "Traffic" => new TrafficView(ViewModel),
+            "SpeedTest" => new SpeedTestView(ViewModel),
             "Rules" => new RulesView(ViewModel),
+            "Profiles" => new ProfilesView(ViewModel),
             "KillSwitch" => new KillSwitchView(ViewModel),
+            "BlockList" => new BlockListView(ViewModel),
             "RoutingTable" => new RoutingTableView(ViewModel),
+            "PathCheck" => new PathCheckView(ViewModel),
+            "DNS" => new DnsView(ViewModel),
             "Adapters" => new AdaptersView(ViewModel),
+            "Automation" => new AutomationView(ViewModel),
             "Service" => new ServiceView(ViewModel),
-            _ => new PlaceholderView(page)
+            "Backup" => new BackupView(ViewModel),
+            "Activity" => new ActivityView(ViewModel),
+            "About" => new AboutView(),
+            _ => new DashboardView(ViewModel)
         };
     }
 }

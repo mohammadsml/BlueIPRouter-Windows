@@ -11,8 +11,9 @@
                         <ui:Card Margin="0,0,0,10" Padding="16">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="240" />
+                                    <ColumnDefinition Width="220" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
@@ -26,6 +27,10 @@
                                     <TextBlock FontSize="12"><Run Text="IPv4: " Foreground="#88FFFFFF" /><Run Text="{Binding PrimaryIpv4, TargetNullValue='—', Mode=OneWay}" /></TextBlock>
                                     <TextBlock FontSize="12"><Run Text="Gateway: " Foreground="#88FFFFFF" /><Run Text="{Binding PrimaryGateway, TargetNullValue='—', Mode=OneWay}" /></TextBlock>
                                     <TextBlock FontSize="12"><Run Text="MAC: " Foreground="#88FFFFFF" /><Run Text="{Binding MacAddress, TargetNullValue='—', Mode=OneWay}" /></TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Content="Renew DHCP" Appearance="Secondary" Tag="{Binding}" Click="RenewDhcp_Click" Margin="0,0,6,0" />
+                                    <ui:Button Content="Disable" Appearance="Danger" Tag="{Binding}" Click="Disable_Click" />
                                 </StackPanel>
                             </Grid>
                         </ui:Card>

@@ -1,0 +1,59 @@
+<UserControl x:Class="BlueIPRouter.App.Views.AutomationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock Text="Automation" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ui:ToggleSwitch DockPanel.Dock="Right" Content="Enable Automation" IsChecked="{Binding DraftAutomation.Enabled}" Click="Changed_Click" />
+        </DockPanel>
+
+        <ui:Card DockPanel.Dock="Top" Margin="0,0,0,14" Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox x:Name="NameBox" PlaceholderText="Rule name" Margin="0,0,8,0" />
+                <ComboBox x:Name="TriggerBox" Grid.Column="1" SelectedIndex="0" Margin="0,0,8,0">
+                    <ComboBoxItem Content="VPN Disconnected" Tag="VpnDisconnected" />
+                    <ComboBoxItem Content="VPN Connected" Tag="VpnConnected" />
+                    <ComboBoxItem Content="Network Changed" Tag="NetworkChanged" />
+                    <ComboBoxItem Content="Interface Up" Tag="InterfaceUp" />
+                    <ComboBoxItem Content="Interface Down" Tag="InterfaceDown" />
+                </ComboBox>
+                <ComboBox x:Name="ActionBox" Grid.Column="2" SelectedIndex="0" Margin="0,0,8,0">
+                    <ComboBoxItem Content="Arm Kill Switch" Tag="ArmKillSwitch" />
+                    <ComboBoxItem Content="Disarm Kill Switch" Tag="DisarmKillSwitch" />
+                    <ComboBoxItem Content="Re-learn VPN Servers" Tag="RelearnVpnServers" />
+                </ComboBox>
+                <ui:TextBox x:Name="IfaceBox" Grid.Column="3" PlaceholderText="Target interface (optional)" Margin="0,0,8,0" />
+                <ui:Button Grid.Column="4" Content="Add Trigger" Appearance="Primary" Click="Add_Click" />
+            </Grid>
+        </ui:Card>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="RulesList" ItemsSource="{Binding DraftAutomation.Rules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Delete" Appearance="Danger" Tag="{Binding}" Click="Delete_Click" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Foreground="#AAFFFFFF">
+                                        <Run Text="When: " /><Run Text="{Binding Trigger, Mode=OneWay}" />
+                                        <Run Text="  ->  Then: " /><Run Text="{Binding Action, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

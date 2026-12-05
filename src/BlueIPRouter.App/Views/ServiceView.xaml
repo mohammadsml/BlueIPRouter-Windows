@@ -17,6 +17,16 @@
             </StackPanel>
         </ui:Card>
 
+        <ui:Card Margin="0,0,0,12" Padding="16">
+            <DockPanel>
+                <ui:ToggleSwitch x:Name="LoginToggle" DockPanel.Dock="Right" Click="LoginToggle_Click" />
+                <StackPanel>
+                    <TextBlock Text="Open BlueIPRouter at Login" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="Automatically start the desktop app in the System Tray when you sign in to Windows." FontSize="12" Foreground="#AAFFFFFF" />
+                </StackPanel>
+            </DockPanel>
+        </ui:Card>
+
         <ui:Card Padding="16">
             <StackPanel>
                 <TextBlock Text="How it works on Windows" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />

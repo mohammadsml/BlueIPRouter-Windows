@@ -1,0 +1,60 @@
+<UserControl x:Class="BlueIPRouter.App.Views.SpeedTestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Speed Test (Cloudflare)" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+        <ui:Card DockPanel.Dock="Top" Margin="0,0,0,14" Padding="16">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <ComboBox x:Name="InterfaceCombo" Width="220" Margin="0,0,10,0" />
+                    <ui:Button x:Name="RunBtn" Content="Start Speed Test" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Click="Run_Click" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="StatusText" Text="Select an interface (or System Default) and run a ~35 MB Cloudflare test." FontSize="13" />
+                    <TextBlock x:Name="EgressText" Text="Egress IP: —" FontSize="11" Foreground="#88FFFFFF" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </ui:Card>
+
+        <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,0,16">
+            <ui:Card Margin="0,0,8,0" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="DOWNLOAD" FontSize="10" Foreground="#88FFFFFF" />
+                    <TextBlock x:Name="DlText" Text="— Mbps" FontSize="20" FontWeight="Bold" Foreground="#4CC2FF" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="4,0,4,0" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="UPLOAD" FontSize="10" Foreground="#88FFFFFF" />
+                    <TextBlock x:Name="UlText" Text="— Mbps" FontSize="20" FontWeight="Bold" Foreground="LimeGreen" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="4,0,4,0" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="IDLE PING / JITTER" FontSize="10" Foreground="#88FFFFFF" />
+                    <TextBlock x:Name="PingText" Text="— ms" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:Card>
+            <ui:Card Margin="8,0,0,0" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="LOADED PING (BUFFERBLOAT)" FontSize="10" Foreground="#88FFFFFF" />
+                    <TextBlock x:Name="LoadedPingText" Text="— ms" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" />
+                </StackPanel>
+            </ui:Card>
+        </UniformGrid>
+
+        <TextBlock DockPanel.Dock="Top" Text="History" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <ui:DataGrid ItemsSource="{Binding SpeedTestHistory}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Time" Binding="{Binding Timestamp}" Width="155" />
+                <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceName}" Width="140" />
+                <DataGridTextColumn Header="Public IP" Binding="{Binding PublicIp}" Width="125" />
+                <DataGridTextColumn Header="Download (Mbps)" Binding="{Binding DownloadMbps}" Width="120" />
+                <DataGridTextColumn Header="Upload (Mbps)" Binding="{Binding UploadMbps}" Width="110" />
+                <DataGridTextColumn Header="Ping (ms)" Binding="{Binding IdlePingMs}" Width="90" />
+            </DataGrid.Columns>
+        </ui:DataGrid>
+    </DockPanel>
+</UserControl>

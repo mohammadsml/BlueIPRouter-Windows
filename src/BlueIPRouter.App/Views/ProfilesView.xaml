@@ -1,0 +1,45 @@
+<UserControl x:Class="BlueIPRouter.App.Views.ProfilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Profiles" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+        <ui:Card DockPanel.Dock="Top" Margin="0,0,0,14" Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox x:Name="ProfileNameBox" PlaceholderText="Profile name (e.g. Home, Office)" Margin="0,0,8,0" />
+                <ui:TextBox x:Name="GatewayBox" Grid.Column="1" PlaceholderText="Auto-switch gateway IP (optional, e.g. 192.168.1.1)" Margin="0,0,8,0" />
+                <ui:Button Grid.Column="2" Content="Save Current Rules as Profile" Appearance="Primary" Click="SaveProfile_Click" />
+            </Grid>
+        </ui:Card>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Profiles}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:Card Margin="0,0,0,8" Padding="14">
+                            <DockPanel>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <ui:Button Content="Activate" Appearance="Primary" Margin="0,0,8,0" Tag="{Binding}" Click="Activate_Click" />
+                                    <ui:Button Content="Delete" Appearance="Danger" Tag="{Binding}" Click="Delete_Click" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock FontSize="12" Foreground="#AAFFFFFF">
+                                        <Run Text="Active rules: " /><Run Text="{Binding ActiveRuleIds.Count, Mode=OneWay}" />
+                                        <Run Text="  |  Auto-switch GW: " /><Run Text="{Binding AutoSwitchGateway, TargetNullValue='None', Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </ui:Card>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,28 @@
+<UserControl x:Class="BlueIPRouter.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Text="About BlueIPRouter for Windows" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+        <ui:Card Margin="0,0,0,12" Padding="18">
+            <StackPanel>
+                <TextBlock x:Name="VersionText" Text="Version 2.0.0" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="#CCFFFFFF" Margin="0,0,0,12"
+                           Text="Native Windows 10/11 app for per-destination routing, VPN split tunneling, and a Windows Filtering Platform (WFP) kill switch." />
+                <StackPanel Orientation="Horizontal">
+                    <ui:Button Content="Check for Updates" Appearance="Primary" Click="CheckUpdate_Click" Margin="0,0,10,0" />
+                    <TextBlock x:Name="UpdateStatusText" VerticalAlignment="Center" FontSize="12" Foreground="#AAFFFFFF" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
+
+        <ui:Card Padding="18">
+            <StackPanel>
+                <TextBlock Text="Credits &amp; License" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#AAFFFFFF"
+                           Text="Based on BlueIPRouter for macOS created by Ahora Zahedi (github.com/ahorazahedi/BlueIPRouter). Windows port maintained at github.com/mohammadsml/BlueIPRouter-Windows under the MIT License." />
+            </StackPanel>
+        </ui:Card>
+    </StackPanel>
+</UserControl>

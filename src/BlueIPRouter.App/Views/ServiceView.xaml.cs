@@ -15,14 +15,15 @@ public partial class ServiceView : UserControl
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
+        LoginToggle.IsChecked = ServiceClient.GetOpenAtLogin();
     }
 
     private async void Install_Click(object sender, RoutedEventArgs e)
     {
-        bool ok = ServiceClient.InstallAndStartService();
+        var (ok, msg) = await Task.Run(ServiceClient.InstallAndStartService);
         _vm.BannerMessage = ok
             ? "BlueIPRouter Windows Service installed and started."
-            : "Could not install service (ensure BlueIPRouter.Service.exe is bundled and UAC was approved).";
+            : $"Service install failed: {msg}";
         await _vm.RefreshAsync();
     }
 
@@ -36,8 +37,13 @@ public partial class ServiceView : UserControl
     private async void Uninstall_Click(object sender, RoutedEventArgs e)
     {
         await ServiceClient.SendAsync(new IpcRequest { Command = IpcCommandType.RemoveAll });
-        bool ok = ServiceClient.UninstallService();
-        _vm.BannerMessage = ok ? "Service uninstalled." : "Failed to uninstall service.";
+        var (ok, msg) = await Task.Run(ServiceClient.UninstallService);
+        _vm.BannerMessage = ok ? "Service uninstalled." : $"Failed to uninstall service: {msg}";
         await _vm.RefreshAsync();
+    }
+
+    private void LoginToggle_Click(object sender, RoutedEventArgs e)
+    {
+        ServiceClient.SetOpenAtLogin(LoginToggle.IsChecked == true);
     }
 }

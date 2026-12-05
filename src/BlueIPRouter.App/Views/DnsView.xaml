@@ -1,0 +1,66 @@
+<UserControl x:Class="BlueIPRouter.App.Views.DnsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock Text="DNS &amp; Per-Domain Resolvers (NRPT)" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ui:Button DockPanel.Dock="Right" Content="Flush DNS Cache" Appearance="Secondary" Click="FlushDns_Click" />
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Add Per-Domain DNS Rule (Windows NRPT)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <ui:Card Margin="0,0,0,16" Padding="14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox x:Name="DomainBox" PlaceholderText="Domain (e.g. corp.local)" Margin="0,0,8,0" />
+                        <ui:TextBox x:Name="DnsBox" Grid.Column="1" PlaceholderText="DNS Servers (e.g. 10.0.0.1, 1.1.1.1)" Margin="0,0,8,0" />
+                        <ui:Button Grid.Column="2" Content="Add NRPT Rule" Appearance="Primary" Click="AddNrpt_Click" />
+                    </Grid>
+                </ui:Card>
+
+                <TextBlock Text="Active NRPT Rules" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <ItemsControl ItemsSource="{Binding NrptRules}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="0,0,0,8" Padding="12">
+                                <DockPanel>
+                                    <ui:Button DockPanel.Dock="Right" Content="Remove" Appearance="Danger" Tag="{Binding}" Click="RemoveNrpt_Click" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Namespace}" FontSize="14" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding NameServers}" FontSize="12" Foreground="#AAFFFFFF" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="System DNS Resolvers by Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,8" />
+                <ItemsControl ItemsSource="{Binding Interfaces}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="0,0,0,6" Padding="12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                                    <ItemsControl ItemsSource="{Binding DnsServers}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" FontSize="12" Foreground="#AAFFFFFF" Margin="8,2,0,0" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
