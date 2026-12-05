@@ -64,7 +64,7 @@ jobs:
           $pipe.Dispose()
 
           # Test WFP FullSystem KillSwitch on primary active adapter, then turn it off
-          $ifName = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          $ifName = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null } | Select-Object -First 1).InterfaceAlias
           if ($ifName) {
             Write-Host "Testing WFP FullSystem KillSwitch on adapter: $ifName"
             $pipe2 = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
