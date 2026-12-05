@@ -27,8 +27,8 @@ public static unsafe class WfpFirewall
     private const uint FWP_ACTION_BLOCK = 0x00000001 | 0x00001000;
     private const uint FWP_ACTION_PERMIT = 0x00000002 | 0x00001000;
     private const uint FWP_MATCH_EQUAL = 0;
-    private const uint FWP_DATA_TYPE_UINT64 = 6;
-    private const uint FWP_DATA_TYPE_V4_ADDR_MASK = 259;
+    private const uint FWP_DATA_TYPE_UINT64 = 4;
+    private const uint FWP_DATA_TYPE_V4_ADDR_MASK = 256;
     private const uint FWPM_FILTER_FLAG_NONE = 0;
 
     private static readonly object Sync = new();

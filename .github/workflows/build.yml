@@ -51,7 +51,7 @@ jobs:
             throw "Service is not Running!"
           }
 
-          Write-Host "2. Testing Named Pipe IPC (GetStatus + FlushDns)..."
+          Write-Host "2. Testing Named Pipe IPC (GetStatus + WFP KillSwitch Apply)..."
           $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
           $pipe.Connect(5000)
           $writer = New-Object System.IO.StreamWriter($pipe)
@@ -59,9 +59,33 @@ jobs:
           $reader = New-Object System.IO.StreamReader($pipe)
           $writer.WriteLine('{"command":0}')
           $resp = $reader.ReadLine()
-          Write-Host "Pipe response: $resp"
+          Write-Host "Pipe GetStatus: $resp"
           if (-not $resp.Contains('"ok":true')) { throw "Pipe GetStatus failed: $resp" }
           $pipe.Dispose()
+
+          # Test WFP FullSystem KillSwitch on primary active adapter, then turn it off
+          $ifName = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          if ($ifName) {
+            Write-Host "Testing WFP FullSystem KillSwitch on adapter: $ifName"
+            $pipe2 = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
+            $pipe2.Connect(5000)
+            $w2 = New-Object System.IO.StreamWriter($pipe2); $w2.AutoFlush = $true
+            $r2 = New-Object System.IO.StreamReader($pipe2)
+            $applyJson = @{ command = 1; rules = @(); killSwitch = @{ enabled = $true; mode = 1; interfaces = @($ifName); allowLocalNetworks = $true; allowDns = $true } } | ConvertTo-Json -Compress -Depth 5
+            $w2.WriteLine($applyJson)
+            $ksResp = $r2.ReadLine()
+            Write-Host "Pipe KS Apply: $ksResp"
+            $pipe2.Dispose()
+            if (-not $ksResp.Contains('"errors":[]')) { throw "WFP KillSwitch had errors: $ksResp" }
+
+            $pipe3 = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
+            $pipe3.Connect(5000)
+            $w3 = New-Object System.IO.StreamWriter($pipe3); $w3.AutoFlush = $true
+            $r3 = New-Object System.IO.StreamReader($pipe3)
+            $w3.WriteLine('{"command":3}')
+            $null = $r3.ReadLine()
+            $pipe3.Dispose()
+          }
 
           Write-Host "3. Testing App UI startup & capturing screenshots..."
           $uiProc = Start-Process -FilePath $app -ArgumentList "--screenshot", "docs/screenshots" -PassThru
@@ -93,8 +117,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.2-win
-          name: BlueIPRouter Windows v2.0.2
+          tag_name: v2.0.3-win
+          name: BlueIPRouter Windows v2.0.3
           files: BlueIPRouter-win-x64.zip
           prerelease: false
           generate_release_notes: true
