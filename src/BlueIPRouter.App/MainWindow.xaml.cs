@@ -97,4 +97,28 @@ public partial class MainWindow
             _ => new DashboardView(ViewModel)
         };
     }
+
+    public async Task CaptureScreenshotsAsync(string outputDir)
+    {
+        Directory.CreateDirectory(outputDir);
+        await ViewModel.RefreshAsync();
+        await Task.Delay(500);
+
+        foreach (var page in new[] { "Dashboard", "Rules", "KillSwitch", "RoutingTable" })
+        {
+            NavigateTo(page);
+            UpdateLayout();
+            await Task.Delay(350);
+
+            int w = Math.Max(1, (int)ActualWidth);
+            int h = Math.Max(1, (int)ActualHeight);
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            rtb.Render(this);
+
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            await using var fs = File.Create(Path.Combine(outputDir, $"{page.ToLowerInvariant()}.png"));
+            encoder.Save(fs);
+        }
+    }
 }

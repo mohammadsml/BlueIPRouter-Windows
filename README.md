@@ -2,6 +2,16 @@
 
 A native Windows 10/11 (.NET 8 + WPF Fluent UI + Windows Service + WFP) port of [BlueIPRouter](https://github.com/ahorazahedi/BlueIPRouter).
 
+## Screenshots
+
+| Dashboard | Routing Rules |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Routing Rules](docs/screenshots/rules.png) |
+
+| Kill Switch (WFP) | Routing Table |
+|---|---|
+| ![Kill Switch](docs/screenshots/killswitch.png) | ![Routing Table](docs/screenshots/routingtable.png) |
+
 ## Architecture
 
 - **`BlueIPRouter.Core`**: Shared models, IPv4/IPv6/CIDR validation, `RoutePlanner`, `iphlpapi.dll` P/Invoke (`Win32Interfaces`, `Win32Routing`, `Win32Connections`), and Windows Filtering Platform (`WfpFirewall` via `fwpuclnt.dll`).

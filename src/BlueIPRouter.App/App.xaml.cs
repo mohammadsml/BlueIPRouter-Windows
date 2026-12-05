@@ -24,5 +24,16 @@ public partial class App : System.Windows.Application
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+
+        int idx = Array.IndexOf(e.Args, "--screenshot");
+        if (idx >= 0 && idx + 1 < e.Args.Length)
+        {
+            var outDir = e.Args[idx + 1];
+            window.Loaded += async (_, _) =>
+            {
+                await window.CaptureScreenshotsAsync(outDir);
+                Shutdown(0);
+            };
+        }
     }
 }

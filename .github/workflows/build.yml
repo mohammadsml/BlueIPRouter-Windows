@@ -63,16 +63,21 @@ jobs:
           if (-not $resp.Contains('"ok":true')) { throw "Pipe GetStatus failed: $resp" }
           $pipe.Dispose()
 
-          Write-Host "3. Testing App UI startup..."
-          $uiProc = Start-Process -FilePath $app -PassThru
-          Start-Sleep -Seconds 4
-          if ($uiProc.HasExited) { throw "App UI exited unexpectedly with code $($uiProc.ExitCode)" }
-          Stop-Process -Id $uiProc.Id -Force
+          Write-Host "3. Testing App UI startup & capturing screenshots..."
+          $uiProc = Start-Process -FilePath $app -ArgumentList "--screenshot", "docs/screenshots" -Wait -PassThru
+          if ($uiProc.ExitCode -ne 0) { throw "App UI screenshot/startup exited with code $($uiProc.ExitCode)" }
+          if (-not (Test-Path "docs/screenshots/dashboard.png")) { throw "Screenshot was not created!" }
 
           Write-Host "4. Uninstalling Windows Service..."
           $u = Start-Process -FilePath $app -ArgumentList "--uninstall-service" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "Service uninstall failed with exit code $($u.ExitCode)" }
           Write-Host "All Windows VM integration tests passed!"
+      - name: Commit VM Screenshots to README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          git diff --cached --quiet || (git commit -m "Update Windows VM screenshots [skip ci]" && git push)
       - name: Package Zip
         shell: pwsh
         run: Compress-Archive -Path publish/app/* -DestinationPath BlueIPRouter-win-x64.zip
