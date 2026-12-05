@@ -38,7 +38,18 @@ jobs:
           }
           $svc = Get-Service -Name "BlueIPRouterService"
           Write-Host "Service status: $($svc.Status)"
-          if ($svc.Status -ne "Running") { throw "Service is not Running!" }
+          if ($svc.Status -ne "Running") {
+            Write-Host "=== Windows Application Event Log ==="
+            Get-WinEvent -LogName Application -MaxEvents 15 | Format-List TimeCreated, ProviderName, Message
+            Write-Host "=== Running Service directly to capture stderr ==="
+            $svcExe = Resolve-Path "publish/app/service/BlueIPRouter.Service.exe"
+            $sp = Start-Process -FilePath $svcExe -RedirectStandardError "svc_err.txt" -RedirectStandardOutput "svc_out.txt" -PassThru
+            Start-Sleep -Seconds 3
+            if (-not $sp.HasExited) { Stop-Process -Id $sp.Id -Force }
+            if (Test-Path "svc_out.txt") { Write-Host "STDOUT:"; Get-Content "svc_out.txt" }
+            if (Test-Path "svc_err.txt") { Write-Host "STDERR:"; Get-Content "svc_err.txt" }
+            throw "Service is not Running!"
+          }
 
           Write-Host "2. Testing Named Pipe IPC (GetStatus + FlushDns)..."
           $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
