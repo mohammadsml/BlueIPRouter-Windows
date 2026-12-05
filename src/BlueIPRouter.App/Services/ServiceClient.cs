@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
 using System.Text.Json;
@@ -16,6 +17,7 @@ public static class ServiceClient
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private static string InstallLogPath => Path.Combine(Path.GetTempPath(), "blueiprouter-service-install.log");
 
     public static (bool Installed, bool Running, string Label) GetServiceState()
     {
@@ -24,7 +26,7 @@ public static class ServiceClient
             using var sc = new ServiceController(BirPaths.ServiceName);
             var status = sc.Status;
             bool running = status == ServiceControllerStatus.Running;
-            return (true, running, running ? "Persistence on" : "Persistence off");
+            return (true, running, running ? "Persistence on" : $"Persistence off ({status})");
         }
         catch
         {
@@ -74,10 +76,9 @@ public static class ServiceClient
     {
         var exe = FindBundledServiceExe();
         if (exe is null)
-            return (false, $"BlueIPRouter.Service.exe not found next to {AppContext.BaseDirectory}");
+            return (false, $"BlueIPRouter.Service.exe not found in {AppContext.BaseDirectory}");
 
-        var selfExe = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(selfExe))
+        if (string.IsNullOrEmpty(Environment.ProcessPath))
             return (false, "Could not determine application executable path.");
 
         return RunElevatedSelf("--install-service");
@@ -92,10 +93,10 @@ public static class ServiceClient
     {
         try
         {
-            var selfExe = Environment.ProcessPath!;
+            if (File.Exists(InstallLogPath)) File.Delete(InstallLogPath);
             var psi = new ProcessStartInfo
             {
-                FileName = selfExe,
+                FileName = Environment.ProcessPath!,
                 Arguments = arg,
                 UseShellExecute = true,
                 Verb = "runas",
@@ -106,8 +107,7 @@ public static class ServiceClient
             proc.WaitForExit(20000);
             if (proc.ExitCode == 0) return (true, "Success");
 
-            var logPath = Path.Combine(BirPaths.UserDir, "service-install.log");
-            var details = File.Exists(logPath) ? File.ReadAllText(logPath).Trim() : $"Exit code {proc.ExitCode}";
+            var details = File.Exists(InstallLogPath) ? File.ReadAllText(InstallLogPath).Trim() : $"Exit code {proc.ExitCode}";
             return (false, details);
         }
         catch (Exception ex)
@@ -118,62 +118,95 @@ public static class ServiceClient
 
     public static int ExecuteElevatedInstall()
     {
-        var logPath = Path.Combine(BirPaths.UserDir, "service-install.log");
-        Directory.CreateDirectory(BirPaths.UserDir);
         try
         {
             var exe = FindBundledServiceExe();
             if (exe is null)
             {
-                File.WriteAllText(logPath, "BlueIPRouter.Service.exe not found.");
+                File.WriteAllText(InstallLogPath, $"BlueIPRouter.Service.exe not found in {AppContext.BaseDirectory}");
                 return 2;
             }
 
-            bool exists = false;
-            try
+            string binaryPath = $"\"{exe}\"";
+            IntPtr scm = OpenSCManagerW(null, null, 0xF003F /* SC_MANAGER_ALL_ACCESS */);
+            if (scm == IntPtr.Zero)
             {
-                using var scCheck = new ServiceController(BirPaths.ServiceName);
-                _ = scCheck.Status;
-                exists = true;
-            }
-            catch { }
-
-            string quotedBin = $"\"{exe}\"";
-            var (cfgOk, cfgOut) = exists
-                ? RunSc(["config", BirPaths.ServiceName, "binPath=", quotedBin, "start=", "auto"])
-                : RunSc(["create", BirPaths.ServiceName, "binPath=", quotedBin, "start=", "auto", "DisplayName=", BirPaths.ServiceDisplayName]);
-
-            if (!cfgOk)
-            {
-                File.WriteAllText(logPath, $"Service configure failed: {cfgOut}");
+                int err = Marshal.GetLastWin32Error();
+                File.WriteAllText(InstallLogPath, $"OpenSCManagerW failed with Win32 error {err}");
                 return 3;
             }
 
-            // Ensure failure recovery restarts service automatically
-            RunSc(["failure", BirPaths.ServiceName, "reset=", "60", "actions=", "restart/5000/restart/5000/restart/10000"]);
-
-            using var sc = new ServiceController(BirPaths.ServiceName);
-            if (sc.Status != ServiceControllerStatus.Running)
+            try
             {
-                if (sc.Status == ServiceControllerStatus.Stopped)
-                    sc.Start();
-                sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(10));
+                IntPtr svc = OpenServiceW(scm, BirPaths.ServiceName, 0xF01FF /* SERVICE_ALL_ACCESS */);
+                if (svc == IntPtr.Zero)
+                {
+                    svc = CreateServiceW(
+                        scm,
+                        BirPaths.ServiceName,
+                        BirPaths.ServiceDisplayName,
+                        0xF01FF,
+                        0x00000010, // SERVICE_WIN32_OWN_PROCESS
+                        0x00000002, // SERVICE_AUTO_START
+                        0x00000001, // SERVICE_ERROR_NORMAL
+                        binaryPath,
+                        null, IntPtr.Zero, null, null, null);
+
+                    if (svc == IntPtr.Zero)
+                    {
+                        int err = Marshal.GetLastWin32Error();
+                        File.WriteAllText(InstallLogPath, $"CreateServiceW failed with Win32 error {err}");
+                        return 4;
+                    }
+                }
+                else
+                {
+                    if (!ChangeServiceConfigW(svc, 0xFFFFFFFF, 0x00000002, 0xFFFFFFFF, binaryPath, null, IntPtr.Zero, null, null, null, BirPaths.ServiceDisplayName))
+                    {
+                        int err = Marshal.GetLastWin32Error();
+                        File.WriteAllText(InstallLogPath, $"ChangeServiceConfigW failed with Win32 error {err}");
+                        CloseServiceHandle(svc);
+                        return 5;
+                    }
+                }
+
+                try
+                {
+                    if (!StartServiceW(svc, 0, IntPtr.Zero))
+                    {
+                        int err = Marshal.GetLastWin32Error();
+                        // 1056 = ERROR_SERVICE_ALREADY_RUNNING
+                        if (err != 1056)
+                        {
+                            File.WriteAllText(InstallLogPath, $"StartServiceW failed with Win32 error {err}");
+                            return 6;
+                        }
+                    }
+                }
+                finally
+                {
+                    CloseServiceHandle(svc);
+                }
+            }
+            finally
+            {
+                CloseServiceHandle(scm);
             }
 
-            File.WriteAllText(logPath, "Service installed and started successfully.");
+            using var sc = new ServiceController(BirPaths.ServiceName);
+            sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(10));
+            File.WriteAllText(InstallLogPath, "Service installed and started successfully.");
             return 0;
         }
         catch (Exception ex)
         {
-            File.WriteAllText(logPath, ex.ToString());
+            File.WriteAllText(InstallLogPath, ex.ToString());
             return 1;
         }
     }
 
     public static int ExecuteElevatedUninstall()
     {
-        var logPath = Path.Combine(BirPaths.UserDir, "service-install.log");
-        Directory.CreateDirectory(BirPaths.UserDir);
         try
         {
             try
@@ -187,33 +220,32 @@ public static class ServiceClient
             }
             catch { }
 
-            var (ok, outMsg) = RunSc(["delete", BirPaths.ServiceName]);
-            File.WriteAllText(logPath, outMsg);
-            return ok ? 0 : 1;
+            IntPtr scm = OpenSCManagerW(null, null, 0xF003F);
+            if (scm == IntPtr.Zero) return 1;
+            try
+            {
+                IntPtr svc = OpenServiceW(scm, BirPaths.ServiceName, 0xF01FF);
+                if (svc == IntPtr.Zero) return 0;
+                try
+                {
+                    bool ok = DeleteService(svc);
+                    return ok ? 0 : 1;
+                }
+                finally
+                {
+                    CloseServiceHandle(svc);
+                }
+            }
+            finally
+            {
+                CloseServiceHandle(scm);
+            }
         }
         catch (Exception ex)
         {
-            File.WriteAllText(logPath, ex.Message);
+            File.WriteAllText(InstallLogPath, ex.Message);
             return 1;
         }
-    }
-
-    private static (bool Ok, string Output) RunSc(IEnumerable<string> args)
-    {
-        var psi = new ProcessStartInfo
-        {
-            FileName = "sc.exe",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEnd();
-        var stderr = p.StandardError.ReadToEnd();
-        p.WaitForExit(15000);
-        return (p.ExitCode == 0, $"{stdout} {stderr}".Trim());
     }
 
     public static bool GetOpenAtLogin()
@@ -277,4 +309,32 @@ public static class ServiceClient
             return null;
         }
     }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenSCManagerW(string? machineName, string? databaseName, uint dwAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenServiceW(IntPtr hSCManager, string lpServiceName, uint dwDesiredAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateServiceW(
+        IntPtr hSCManager, string lpServiceName, string lpDisplayName,
+        uint dwDesiredAccess, uint dwServiceType, uint dwStartType, uint dwErrorControl,
+        string lpBinaryPathName, string? lpLoadOrderGroup, IntPtr lpdwTagId,
+        string? lpDependencies, string? lpServiceStartName, string? lpPassword);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool ChangeServiceConfigW(
+        IntPtr hService, uint dwServiceType, uint dwStartType, uint dwErrorControl,
+        string lpBinaryPathName, string? lpLoadOrderGroup, IntPtr lpdwTagId,
+        string? lpDependencies, string? lpServiceStartName, string? lpPassword, string lpDisplayName);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool StartServiceW(IntPtr hService, uint dwNumServiceArgs, IntPtr lpServiceArgVectors);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool DeleteService(IntPtr hService);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool CloseServiceHandle(IntPtr hSCObject);
 }

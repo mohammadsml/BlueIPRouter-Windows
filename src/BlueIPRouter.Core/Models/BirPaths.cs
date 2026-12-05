@@ -5,7 +5,7 @@ namespace BlueIPRouter.Core.Models;
 /// </summary>
 public static class BirPaths
 {
-    public const string AppVersion = "2.0.0";
+    public const string AppVersion = "2.0.1";
     public const string ServiceName = "BlueIPRouterService";
     public const string ServiceDisplayName = "BlueIPRouter Background Service";
     public const string PipeName = "BlueIPRouterServicePipe";

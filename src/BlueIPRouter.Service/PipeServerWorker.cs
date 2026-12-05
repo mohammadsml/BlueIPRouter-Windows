@@ -13,14 +13,11 @@ public sealed class PipeServerWorker(ReconcileEngine engine, ILogger<PipeServerW
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("BlueIPRouter Service starting...");
-        try
+        _ = Task.Run(() =>
         {
-            engine.Apply();
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Initial reconcile failed");
-        }
+            try { engine.Apply(); }
+            catch (Exception ex) { logger.LogError(ex, "Initial reconcile failed"); }
+        }, stoppingToken);
 
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
 
