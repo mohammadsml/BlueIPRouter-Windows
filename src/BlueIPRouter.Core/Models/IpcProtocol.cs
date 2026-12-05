@@ -61,6 +61,12 @@ public static class BirJson
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    public static readonly JsonSerializerOptions CompactOptions = new()
+    {
+        WriteIndented = false,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     public static T? Load<T>(string path)
     {
         if (!File.Exists(path)) return default;

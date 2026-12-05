@@ -44,7 +44,7 @@ public static class ServiceClient
             await using var writer = new StreamWriter(client, Encoding.UTF8, leaveOpen: true) { AutoFlush = true };
             using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
 
-            await writer.WriteLineAsync(JsonSerializer.Serialize(request, BirJson.Options));
+            await writer.WriteLineAsync(JsonSerializer.Serialize(request, BirJson.CompactOptions));
             var line = await reader.ReadLineAsync(ct);
             if (string.IsNullOrWhiteSpace(line))
                 return new IpcResponse { Ok = false, Error = "Empty response from service." };

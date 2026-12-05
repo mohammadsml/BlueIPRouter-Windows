@@ -173,6 +173,6 @@ public sealed class PipeServerWorker(ReconcileEngine engine, ILogger<PipeServerW
             response = new IpcResponse { Ok = false, Error = ex.Message };
         }
 
-        await writer.WriteLineAsync(JsonSerializer.Serialize(response, BirJson.Options));
+        await writer.WriteLineAsync(JsonSerializer.Serialize(response, BirJson.CompactOptions));
     }
 }
