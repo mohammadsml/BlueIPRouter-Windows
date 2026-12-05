@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using BlueIPRouter.Core.Models;
+using BlueIPRouter.Core.Windows;
 
 namespace BlueIPRouter.Core.Routing;
 
