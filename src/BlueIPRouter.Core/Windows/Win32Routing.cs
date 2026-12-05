@@ -111,7 +111,7 @@ public static unsafe class Win32Routing
         row.InterfaceIndex = route.InterfaceIndex;
         row.DestinationPrefix.Prefix = ToSockAddrInet(destIp);
         row.DestinationPrefix.PrefixLength = (byte)route.Prefix;
-        row.Metric = 5; // Low metric so our explicit route wins over default/VPN routes.
+        row.Metric = 0; // Minimum route metric offset so explicit route has highest priority on this interface.
 
         if (!string.IsNullOrEmpty(route.Gateway) && IPAddress.TryParse(route.Gateway, out var gwIp))
             row.NextHop = ToSockAddrInet(gwIp);

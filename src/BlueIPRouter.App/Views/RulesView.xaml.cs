@@ -15,9 +15,16 @@ public partial class RulesView : UserControl
         _vm = vm;
         DataContext = vm;
 
-        RuleTargetBox.ItemsSource = _vm.Interfaces.Select(i => i.Name).ToList();
-        if (_vm.Interfaces.FirstOrDefault(i => i.IsUp && !i.IsLoopback) is { } active)
-            RuleTargetBox.Text = active.Name;
+        var ordered = _vm.Interfaces
+            .Where(i => !i.IsLoopback)
+            .OrderByDescending(i => i.IsUp)
+            .ThenByDescending(i => i.IsVpn)
+            .ThenBy(i => i.Name)
+            .Select(i => i.Name)
+            .ToList();
+        RuleTargetBox.ItemsSource = ordered;
+        if (ordered.Count > 0)
+            RuleTargetBox.Text = ordered[0];
     }
 
     private void AddRule_Click(object sender, RoutedEventArgs e) => RuleNameBox.Focus();

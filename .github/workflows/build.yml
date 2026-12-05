@@ -141,8 +141,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.3-win
-          name: BlueIPRouter Windows v2.0.3
+          tag_name: v2.0.4-win
+          name: BlueIPRouter Windows v2.0.4
           files: BlueIPRouter-win-x64.zip
           prerelease: false
           generate_release_notes: true

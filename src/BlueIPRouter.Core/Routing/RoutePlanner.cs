@@ -75,7 +75,7 @@ public static class RoutePlanner
                         continue;
                     }
                     gateway = targetIface.PrimaryGateway;
-                    if (string.IsNullOrEmpty(gateway) && !targetIface.IsTunnel)
+                    if (string.IsNullOrEmpty(gateway) && !targetIface.IsVpn && !targetIface.IsTunnel)
                     {
                         status.State = RuleState.Waiting;
                         status.Messages.Add($"No gateway known for {targetIface.Name} yet (DHCP not finished?)");

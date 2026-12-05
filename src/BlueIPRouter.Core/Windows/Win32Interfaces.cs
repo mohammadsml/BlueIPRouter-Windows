@@ -124,12 +124,16 @@ public static class Win32Interfaces
 
         var desc = nic.Description.ToLowerInvariant();
         var name = nic.Name.ToLowerInvariant();
-        if (desc.Contains("wintun") || desc.Contains("wireguard") || desc.Contains("tap-windows") ||
-            desc.Contains("openvpn") || desc.Contains("sing-box") || desc.Contains("xray") ||
-            desc.Contains("cisco") || desc.Contains("vpn") || name.Contains("tun") || name.Contains("wg"))
-        {
+        string[] vpnKeywords =
+        [
+            "wintun", "wireguard", "tap-windows", "openvpn", "sing-box", "singbox",
+            "xray", "v2ray", "nekobox", "nekoray", "hiddify", "clash", "mihomo",
+            "cisco", "anyconnect", "forti", "pulse", "globalprotect", "tailscale",
+            "zerotier", "proton", "mullvad", "nord", "surfshark", "softether",
+            "wan miniport", "ikev2", "sstp", "l2tp", "vpn", "tun", "tap", "wg"
+        ];
+        if (vpnKeywords.Any(k => desc.Contains(k) || name.Contains(k)))
             return InterfaceKind.Tunnel;
-        }
 
         if (nic.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet)
             return InterfaceKind.Ethernet;
