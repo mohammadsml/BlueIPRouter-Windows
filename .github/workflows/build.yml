@@ -64,7 +64,11 @@ jobs:
           $pipe.Dispose()
 
           Write-Host "3. Testing App UI startup & capturing screenshots..."
-          $uiProc = Start-Process -FilePath $app -ArgumentList "--screenshot", "docs/screenshots" -Wait -PassThru
+          $uiProc = Start-Process -FilePath $app -ArgumentList "--screenshot", "docs/screenshots" -PassThru
+          if (-not $uiProc.WaitForExit(30000)) {
+            Stop-Process -Id $uiProc.Id -Force
+            throw "App UI screenshot timed out after 30s"
+          }
           if ($uiProc.ExitCode -ne 0) { throw "App UI screenshot/startup exited with code $($uiProc.ExitCode)" }
           if (-not (Test-Path "docs/screenshots/dashboard.png")) { throw "Screenshot was not created!" }
 

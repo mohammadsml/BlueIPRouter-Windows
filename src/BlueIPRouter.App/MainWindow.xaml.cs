@@ -122,4 +122,15 @@ public partial class MainWindow
             encoder.Save(fs);
         }
     }
+
+    public void ForceExit()
+    {
+        _allowClose = true;
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+        }
+        Close();
+    }
 }

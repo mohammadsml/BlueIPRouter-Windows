@@ -31,8 +31,12 @@ public partial class App : System.Windows.Application
             var outDir = e.Args[idx + 1];
             window.Loaded += async (_, _) =>
             {
-                await window.CaptureScreenshotsAsync(outDir);
-                Shutdown(0);
+                try { await window.CaptureScreenshotsAsync(outDir); }
+                finally
+                {
+                    window.ForceExit();
+                    Shutdown(0);
+                }
             };
         }
     }
