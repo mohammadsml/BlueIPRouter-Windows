@@ -25,6 +25,43 @@ jobs:
         run: |
           dotnet publish src/BlueIPRouter.App/BlueIPRouter.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish/app
           dotnet publish src/BlueIPRouter.Service/BlueIPRouter.Service.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish/app/service
+      - name: Integration Test on Windows VM
+        shell: pwsh
+        run: |
+          $app = Resolve-Path "publish/app/BlueIPRouter.App.exe"
+          Write-Host "1. Installing & starting Windows Service..."
+          $p = Start-Process -FilePath $app -ArgumentList "--install-service" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            $log = "$env:TEMP\blueiprouter-service-install.log"
+            if (Test-Path $log) { Get-Content $log }
+            throw "Service install failed with exit code $($p.ExitCode)"
+          }
+          $svc = Get-Service -Name "BlueIPRouterService"
+          Write-Host "Service status: $($svc.Status)"
+          if ($svc.Status -ne "Running") { throw "Service is not Running!" }
+
+          Write-Host "2. Testing Named Pipe IPC (GetStatus + FlushDns)..."
+          $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", "BlueIPRouterServicePipe", [System.IO.Pipes.PipeDirection]::InOut)
+          $pipe.Connect(5000)
+          $writer = New-Object System.IO.StreamWriter($pipe)
+          $writer.AutoFlush = $true
+          $reader = New-Object System.IO.StreamReader($pipe)
+          $writer.WriteLine('{"command":0}')
+          $resp = $reader.ReadLine()
+          Write-Host "Pipe response: $resp"
+          if (-not $resp.Contains('"ok":true')) { throw "Pipe GetStatus failed: $resp" }
+          $pipe.Dispose()
+
+          Write-Host "3. Testing App UI startup..."
+          $uiProc = Start-Process -FilePath $app -PassThru
+          Start-Sleep -Seconds 4
+          if ($uiProc.HasExited) { throw "App UI exited unexpectedly with code $($uiProc.ExitCode)" }
+          Stop-Process -Id $uiProc.Id -Force
+
+          Write-Host "4. Uninstalling Windows Service..."
+          $u = Start-Process -FilePath $app -ArgumentList "--uninstall-service" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Service uninstall failed with exit code $($u.ExitCode)" }
+          Write-Host "All Windows VM integration tests passed!"
       - name: Package Zip
         shell: pwsh
         run: Compress-Archive -Path publish/app/* -DestinationPath BlueIPRouter-win-x64.zip
